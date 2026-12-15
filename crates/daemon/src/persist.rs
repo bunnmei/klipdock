@@ -1,7 +1,7 @@
 //! Disk persistence (batched, atomic, 0600).
 
 use crate::store::Store;
-use clipv_common::{data_dir, Config, Kind};
+use klipdock_common::{data_dir, Config, Kind};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::{self, Write};
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn roundtrip_respects_policy() {
-        let dir = std::env::temp_dir().join(format!("clipv-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("klipdock-test-{}", std::process::id()));
         let path = dir.join("history.bin");
         let cfg = Config::default();
         let mut s = Store::default();

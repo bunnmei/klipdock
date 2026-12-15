@@ -1,10 +1,14 @@
 [package]
-name = "clipv"
+name = "klipdock"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Win+V style clipboard history for KDE Plasma (Wayland)"
 
 [dependencies]
-clipv-common = { path = "../common" }
+klipdock-common = { path = "../common" }
 serde.workspace = true
 serde_json = "1"
 slint = { version = "1", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "renderer-software", "unstable-winit-030"] }
@@ -12,3 +16,55 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 
 [build-dependencies]
 slint-build = "1"
+
+# `cargo deb -p klipdock` / `cargo generate-rpm -p crates/ui`
+# Build the whole workspace first: cargo build --release --workspace
+[package.metadata.deb]
+name = "klipdock"
+maintainer = "bunnmei"
+copyright = "2026 bunnmei"
+license-file = ["../../LICENSE", "0"]
+section = "utils"
+priority = "optional"
+extended-description = """\
+Clipboard history like Win+V for KDE Plasma on Wayland. A small daemon \
+(klipdockd) records the clipboard; Meta+V opens a popup to search, pin \
+and paste past entries."""
+depends = "$auto, libfontconfig1, libwayland-client0, libxkbcommon0, libglib2.0-bin, systemd"
+recommends = "libkf6config-bin"
+maintainer-scripts = "../../dist/debian/"
+assets = [
+    ["target/release/klipdock", "usr/bin/", "755"],
+    ["target/release/klipdockd", "usr/bin/", "755"],
+    ["../../dist/klipdockd.service", "usr/lib/systemd/user/", "644"],
+    ["../../dist/60-klipdock-uinput.rules", "usr/lib/udev/rules.d/", "644"],
+    ["../../dist/klipdock-settings.desktop", "usr/share/applications/", "644"],
+    ["../../README.md", "usr/share/doc/klipdock/", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "klipdock"
+summary = "Win+V style clipboard history for KDE Plasma (Wayland)"
+assets = [
+    { source = "target/release/klipdock", dest = "/usr/bin/klipdock", mode = "755" },
+    { source = "target/release/klipdockd", dest = "/usr/bin/klipdockd", mode = "755" },
+    { source = "../../dist/klipdockd.service", dest = "/usr/lib/systemd/user/klipdockd.service", mode = "644" },
+    { source = "../../dist/60-klipdock-uinput.rules", dest = "/usr/lib/udev/rules.d/60-klipdock-uinput.rules", mode = "644" },
+    { source = "../../dist/klipdock-settings.desktop", dest = "/usr/share/applications/klipdock-settings.desktop", mode = "644" },
+    { source = "../../README.md", dest = "/usr/share/doc/klipdock/README.md", mode = "644", doc = true },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/klipdock/LICENSE", mode = "644", doc = true },
+]
+post_install_script = """
+udevadm control --reload-rules >/dev/null 2>&1 || :
+udevadm trigger --sysname-match=uinput >/dev/null 2>&1 || :
+"""
+
+[package.metadata.generate-rpm.requires]
+fontconfig = "*"
+libxkbcommon = "*"
+libwayland-client = "*"
+glib2 = "*"
+systemd = "*"
+
+[package.metadata.generate-rpm.recommends]
+kf6-kconfig = "*"

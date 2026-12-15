@@ -1,6 +1,6 @@
 //! Auto-paste through a uinput virtual keyboard.
 
-use clipv_common::PasteKeys;
+use klipdock_common::PasteKeys;
 use evdev::uinput::VirtualDevice;
 use evdev::{AttributeSet, EventType, InputEvent, KeyCode};
 use std::thread::sleep;
@@ -16,7 +16,7 @@ fn create() -> Result<VirtualDevice, String> {
         keys.insert(k);
     }
     VirtualDevice::builder()
-        .and_then(|b| b.name("clipv virtual keyboard").with_keys(&keys))
+        .and_then(|b| b.name("klipdock virtual keyboard").with_keys(&keys))
         .and_then(|b| b.build())
         .map_err(|e| format!("/dev/uinput: {e}"))
 }

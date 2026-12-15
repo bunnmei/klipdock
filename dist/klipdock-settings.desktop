@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=klipdock Settings
+Name[ja]=klipdock 設定
+GenericName=Clipboard History Settings
+GenericName[ja]=クリップボード履歴の設定
+Comment=Configure the klipdock clipboard history
+Comment[ja]=クリップボード履歴 klipdock を設定します
+Exec=klipdock settings
+Icon=edit-paste
+Terminal=false
+Categories=Utility;Settings;
+Keywords=clipboard;history;paste;klipper;

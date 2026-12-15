@@ -1,20 +1,20 @@
 //! KDE Plasma integration: global shortcut (kglobalaccel over D-Bus), Klipper,
-//! KWin window rule, and a backup of every KDE setting clipv changes.
+//! KWin window rule, and a backup of every KDE setting klipdock changes.
 
 use crate::gvariant::{self, GV};
 use crate::keys;
-use clipv_common::{config_dir, PopupPosition};
+use klipdock_common::{config_dir, PopupPosition};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::process::Command;
 
-/// Our kglobalaccel component: a `.desktop` service whose `_launch` action runs `clipv`.
-pub const COMPONENT: &str = "clipv.desktop";
+/// Our kglobalaccel component: a `.desktop` service whose `_launch` action runs `klipdock`.
+pub const COMPONENT: &str = "klipdock.desktop";
 const LAUNCH: &str = "_launch";
 /// KGlobalAccel::SetShortcutFlag values.
 const SET_PRESENT: u32 = 2;
 const NO_AUTOLOADING: u32 = 4;
-const KWIN_RULE: &str = "clipv-popup";
+const KWIN_RULE: &str = "klipdock-popup";
 /// Klipper actions that open its history popup.
 const KLIPPER_POPUP_ACTIONS: &[&str] = &["show-on-mouse-pos"];
 
@@ -104,7 +104,7 @@ pub fn format_seqs(seqs: &[KeySeq]) -> String {
 
 // ---------------------------------------------------------------- kconfig helpers
 
-const UNSET: &str = "\u{1}clipv-unset";
+const UNSET: &str = "\u{1}klipdock-unset";
 
 fn read_cfg(file: &str, group: &str, key: &str) -> Option<String> {
     let args: Vec<String> = ["--file", file, "--group", group, "--key", key, "--default", UNSET]
@@ -178,13 +178,13 @@ impl Backup {
 
 // ---------------------------------------------------------------- our shortcut
 
-pub fn clipv_action() -> ActionId {
-    vec![COMPONENT.into(), LAUNCH.into(), "clipv".into(), "クリップボード履歴を開く".into()]
+pub fn klipdock_action() -> ActionId {
+    vec![COMPONENT.into(), LAUNCH.into(), "klipdock".into(), "クリップボード履歴を開く".into()]
 }
 
-/// Key sequences currently assigned to clipv.
-pub fn clipv_keys() -> Result<Vec<KeySeq>, String> {
-    shortcut_keys(&clipv_action())
+/// Key sequences currently assigned to klipdock.
+pub fn klipdock_keys() -> Result<Vec<KeySeq>, String> {
+    shortcut_keys(&klipdock_action())
 }
 
 /// Other actions that use `code`.
@@ -216,7 +216,7 @@ fn desktop_file() -> PathBuf {
 fn ensure_desktop_file() -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let content = format!(
-        "[Desktop Entry]\nType=Application\nName=clipv\nGenericName=クリップボード履歴\n\
+        "[Desktop Entry]\nType=Application\nName=klipdock\nGenericName=クリップボード履歴\n\
          Comment=クリップボード履歴を表示して貼り付けます\nExec={}\nIcon=edit-paste\n\
          Terminal=false\nNoDisplay=true\nStartupNotify=false\nX-KDE-StartupNotify=false\n",
         exe.display()
@@ -231,8 +231,8 @@ fn ensure_desktop_file() -> Result<(), String> {
     Ok(())
 }
 
-/// Assign `code` to clipv. Fails (without touching others) if another action holds it.
-pub fn set_clipv_shortcut(code: i64) -> Result<(), String> {
+/// Assign `code` to klipdock. Fails (without touching others) if another action holds it.
+pub fn set_klipdock_shortcut(code: i64) -> Result<(), String> {
     let c = conflicts(code)?;
     if !c.is_empty() {
         return Err(format!(
@@ -242,7 +242,7 @@ pub fn set_clipv_shortcut(code: i64) -> Result<(), String> {
         ));
     }
     ensure_desktop_file()?;
-    let id = clipv_action();
+    let id = klipdock_action();
     accel("doRegister", &[gvariant::str_array(&id)])?;
     // setForeignShortcutKeys alone leaves the action "not present", and
     // kglobalaccel does not grab keys of inactive actions (only D-Bus invokes work).
@@ -250,7 +250,7 @@ pub fn set_clipv_shortcut(code: i64) -> Result<(), String> {
         "setShortcutKeys",
         &[gvariant::str_array(&id), seqs_arg(&[vec![code]]), format!("uint32 {}", SET_PRESENT | NO_AUTOLOADING)],
     )?;
-    let now = clipv_keys()?;
+    let now = klipdock_keys()?;
     if now.iter().any(|s| s.first() == Some(&code)) {
         Ok(())
     } else {
@@ -258,11 +258,11 @@ pub fn set_clipv_shortcut(code: i64) -> Result<(), String> {
     }
 }
 
-fn clear_clipv_shortcut() -> Result<(), String> {
-    set_foreign(&clipv_action(), &[])
+fn clear_klipdock_shortcut() -> Result<(), String> {
+    set_foreign(&klipdock_action(), &[])
 }
 
-/// Remove `code` from every other action (backing them up), then assign it to clipv.
+/// Remove `code` from every other action (backing them up), then assign it to klipdock.
 pub fn take_over(code: i64) -> Result<usize, String> {
     let list = conflicts(code)?;
     let mut bk = Backup::load();
@@ -273,7 +273,7 @@ pub fn take_over(code: i64) -> Result<usize, String> {
         let rest: Vec<KeySeq> = cur.into_iter().filter(|s| s.first() != Some(&code)).collect();
         set_foreign(&c.action, &rest)?;
     }
-    set_clipv_shortcut(code)?;
+    set_klipdock_shortcut(code)?;
     Ok(list.len())
 }
 
@@ -335,11 +335,11 @@ pub fn restore_klipper_shortcut() -> Result<(), String> {
 }
 
 fn restore_shortcuts(list: &[ShortcutBackup]) -> Result<(), String> {
-    // Free the keys from clipv first, or kglobalaccel refuses them.
-    let mine = clipv_keys().unwrap_or_default();
+    // Free the keys from klipdock first, or kglobalaccel refuses them.
+    let mine = klipdock_keys().unwrap_or_default();
     let wanted: Vec<i64> = list.iter().flat_map(|b| b.keys.iter().filter_map(|s| s.first().copied())).collect();
     if mine.iter().any(|s| s.first().is_some_and(|k| wanted.contains(k))) {
-        clear_clipv_shortcut()?;
+        clear_klipdock_shortcut()?;
     }
     for b in list {
         set_foreign(&b.action, &b.keys)?;
@@ -376,8 +376,8 @@ pub fn set_klipper_minimized(on: bool) -> Result<(), String> {
 // ---------------------------------------------------------------- KWin rule
 
 const RULE_KEYS: &[(&str, &str)] = &[
-    ("Description", "clipv ポップアップ"),
-    ("wmclass", "clipv"),
+    ("Description", "klipdock ポップアップ"),
+    ("wmclass", "klipdock"),
     ("wmclassmatch", "1"),
     ("wmclasscomplete", "false"),
     ("skiptaskbar", "true"),
@@ -466,7 +466,7 @@ fn remove_kwin_rule() -> Result<(), String> {
 
 // ---------------------------------------------------------------- restore all
 
-/// Undo every KDE change clipv made. clipv's own shortcut is removed too when it
+/// Undo every KDE change klipdock made. klipdock's own shortcut is removed too when it
 /// would collide with a restored one.
 pub fn restore_all() -> Result<String, String> {
     let bk = Backup::load();

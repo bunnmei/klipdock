@@ -1,7 +1,7 @@
-//! The settings window (`clipv settings`).
+//! The settings window (`klipdock settings`).
 
 use crate::{daemon, kde, keys, Settings};
-use clipv_common::{Config, PasteKeys, PopupPosition, Request};
+use klipdock_common::{Config, PasteKeys, PopupPosition, Request};
 use slint::{ComponentHandle, SharedString};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -15,7 +15,7 @@ struct St {
 
 pub fn run() -> Result<(), String> {
     let ui = Settings::new().map_err(|e| e.to_string())?;
-    let _ = slint::set_xdg_app_id("clipv-settings");
+    let _ = slint::set_xdg_app_id("klipdock-settings");
 
     let cfg = Config::load();
     let st = Rc::new(RefCell::new(St { autostart: daemon::autostart_enabled(), klipper_min: kde::klipper_minimized(), cfg }));
@@ -51,10 +51,10 @@ pub fn run() -> Result<(), String> {
             let r = if ui.get_klipper_bound() {
                 kde::unbind_klipper().map(|_| "Klipper のショートカットを外しました".to_string())
             } else {
-                let had = kde::clipv_keys().unwrap_or_default();
+                let had = kde::klipdock_keys().unwrap_or_default();
                 kde::restore_klipper_shortcut().map(|_| {
-                    if had != kde::clipv_keys().unwrap_or_default() {
-                        "Klipper のショートカットを元に戻しました（同じキーだった clipv の割り当ては外しました）".into()
+                    if had != kde::klipdock_keys().unwrap_or_default() {
+                        "Klipper のショートカットを元に戻しました（同じキーだった klipdock の割り当ては外しました）".into()
                     } else {
                         "Klipper のショートカットを元に戻しました".into()
                     }
@@ -83,7 +83,7 @@ pub fn run() -> Result<(), String> {
         let w = ui.as_weak();
         move || {
             let ui = w.unwrap();
-            let r = match clipv_common::request(&Request::ClearUnpinned) {
+            let r = match klipdock_common::request(&Request::ClearUnpinned) {
                 Ok(_) => Ok("ピン留め以外の履歴をクリアしました".to_string()),
                 Err(e) => Err(format!("デーモンに接続できません: {e}")),
             };
@@ -165,7 +165,7 @@ fn refresh(ui: &Settings) {
                     "使用できます".to_string()
                 } else {
                     format!(
-                        "使用できません ({})。dist/60-clipv-uinput.rules を /etc/udev/rules.d/ に入れて再ログインしてください",
+                        "使用できません ({})。dist/60-klipdock-uinput.rules を /etc/udev/rules.d/ に入れて再ログインしてください",
                         s.uinput_error.unwrap_or_default()
                     )
                 }
@@ -185,7 +185,7 @@ fn refresh(ui: &Settings) {
 }
 
 fn current_assignment() -> String {
-    match kde::clipv_keys() {
+    match kde::klipdock_keys() {
         Ok(k) if !k.is_empty() => format!("現在の割り当て: {}", kde::format_seqs(&k)),
         Ok(_) => "まだ割り当てられていません".into(),
         Err(e) => format!("KDE のショートカット設定を読めません: {e}"),
@@ -227,9 +227,9 @@ fn apply_shortcut(ui: &Settings, st: &Rc<RefCell<St>>, take_over: bool) {
     };
     let normalized = keys::format(code);
     let r = if take_over {
-        kde::take_over(code).map(|n| format!("{n} 件の割り当てを外し、{normalized} を clipv に割り当てました"))
+        kde::take_over(code).map(|n| format!("{n} 件の割り当てを外し、{normalized} を klipdock に割り当てました"))
     } else {
-        kde::set_clipv_shortcut(code).map(|_| format!("{normalized} を clipv に割り当てました"))
+        kde::set_klipdock_shortcut(code).map(|_| format!("{normalized} を klipdock に割り当てました"))
     };
     if r.is_ok() {
         ui.set_shortcut(normalized.clone().into());
@@ -278,9 +278,9 @@ fn save(ui: &Settings, st: &Rc<RefCell<St>>) {
 
     // Apply the shortcut too if it differs from what KDE has.
     if let Some(code) = keys::parse(&new.shortcut) {
-        let assigned = kde::clipv_keys().unwrap_or_default();
+        let assigned = kde::klipdock_keys().unwrap_or_default();
         if !assigned.iter().any(|s| s.first() == Some(&code)) {
-            if let Err(e) = kde::set_clipv_shortcut(code) {
+            if let Err(e) = kde::set_klipdock_shortcut(code) {
                 errors.push(format!("ショートカット: {e}"));
             }
         }

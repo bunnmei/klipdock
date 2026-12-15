@@ -93,7 +93,7 @@ impl Config {
     pub fn load() -> Self {
         match std::fs::read_to_string(Self::path()) {
             Ok(s) => toml::from_str(&s).unwrap_or_else(|e| {
-                eprintln!("clipv: config parse error ({e}), using defaults");
+                eprintln!("klipdock: config parse error ({e}), using defaults");
                 Self::default()
             }),
             Err(_) => Self::default(),

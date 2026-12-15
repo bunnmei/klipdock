@@ -1,4 +1,4 @@
-//! clipvd - tiny clipboard history daemon for Wayland.
+//! klipdockd - tiny clipboard history daemon for Wayland.
 
 mod clipboard;
 mod paste;
@@ -11,7 +11,7 @@ use calloop::timer::{TimeoutAction, Timer};
 use calloop::{EventLoop, Interest, LoopHandle, LoopSignal, Mode, PostAction, RegistrationToken};
 use calloop_wayland_source::WaylandSource;
 use clipboard::Clipboard;
-use clipv_common::{read_frame, socket_path, write_frame, Config, Kind, Request, Response, Status};
+use klipdock_common::{read_frame, socket_path, write_frame, Config, Kind, Request, Response, Status};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
@@ -60,7 +60,7 @@ impl State {
         }
         match persist::save(&self.store, &self.cfg, &self.history_path) {
             Ok(_) => self.last_fingerprint = fp,
-            Err(e) => eprintln!("clipvd: save failed: {e}"),
+            Err(e) => eprintln!("klipdockd: save failed: {e}"),
         }
     }
 
@@ -95,7 +95,7 @@ impl State {
                     let delay = Duration::from_millis(self.cfg.paste_delay_ms);
                     let _ = self.handle.insert_source(Timer::from_duration(delay), |_, _, st: &mut State| {
                         if let Err(e) = st.paster.paste(st.cfg.paste_keys) {
-                            eprintln!("clipvd: auto paste failed: {e}");
+                            eprintln!("klipdockd: auto paste failed: {e}");
                         }
                         TimeoutAction::Drop
                     });
@@ -172,7 +172,7 @@ fn rss_kb() -> u64 {
 fn bind_socket() -> std::io::Result<UnixListener> {
     let path = socket_path();
     if UnixStream::connect(&path).is_ok() {
-        eprintln!("clipvd: already running ({})", path.display());
+        eprintln!("klipdockd: already running ({})", path.display());
         std::process::exit(0);
     }
     let _ = std::fs::remove_file(&path);
@@ -184,14 +184,14 @@ fn bind_socket() -> std::io::Result<UnixListener> {
 
 fn main() {
     if let Err(e) = run() {
-        eprintln!("clipvd: {e}");
+        eprintln!("klipdockd: {e}");
         std::process::exit(1);
     }
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().any(|a| a == "--version" || a == "-V") {
-        println!("clipvd {}", env!("CARGO_PKG_VERSION"));
+        println!("klipdockd {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     let cfg = Config::load();
@@ -203,7 +203,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let conn = Connection::connect_to_env()?;
     let (globals, queue) = registry_queue_init::<State>(&conn)?;
     let cb = Clipboard::new(conn.clone(), &globals, queue.handle())?;
-    eprintln!("clipvd: using {}", cb.protocol);
+    eprintln!("klipdockd: using {}", cb.protocol);
     WaylandSource::new(conn, queue).insert(handle.clone()).map_err(|e| e.error)?;
 
     handle
@@ -213,7 +213,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     Ok((s, _)) => st.serve(s),
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
                     Err(e) => {
-                        eprintln!("clipvd: accept: {e}");
+                        eprintln!("klipdockd: accept: {e}");
                         break;
                     }
                 }
@@ -234,15 +234,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let history_path = persist::history_path();
     let mut store = Store::default();
     match persist::load(&mut store, &history_path) {
-        Ok(n) if n > 0 => eprintln!("clipvd: restored {n} entries"),
+        Ok(n) if n > 0 => eprintln!("klipdockd: restored {n} entries"),
         Ok(_) => {}
-        Err(e) => eprintln!("clipvd: could not load history: {e}"),
+        Err(e) => eprintln!("klipdockd: could not load history: {e}"),
     }
     store.enforce_limits(&cfg);
 
     let paster = paste::Paster::new();
     if let Some(e) = paster.error() {
-        eprintln!("clipvd: auto paste disabled until uinput is accessible: {e}");
+        eprintln!("klipdockd: auto paste disabled until uinput is accessible: {e}");
     }
 
     let mut state = State {

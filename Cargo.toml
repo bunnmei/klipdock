@@ -6,6 +6,8 @@ members = ["crates/common", "crates/daemon", "crates/ui"]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
+repository = "https://github.com/bunnmei/klipdock"
+authors = ["bunnmei"]
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

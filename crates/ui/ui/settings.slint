@@ -14,7 +14,7 @@ component Row inherits HorizontalLayout {
 }
 
 export component Settings inherits Window {
-    title: "clipv 設定";
+    title: "klipdock 設定";
     preferred-width: 560px;
     preferred-height: 600px;
     min-width: 480px;
@@ -97,7 +97,7 @@ export component Settings inherits Window {
                         }
                         Row {
                             label: "ログイン時に起動";
-                            hint: "systemd ユーザーサービス clipvd";
+                            hint: "systemd ユーザーサービス klipdockd";
                             Switch { checked <=> root.autostart; }
                         }
                         Row {
@@ -178,7 +178,7 @@ export component Settings inherits Window {
                                 Text { text: root.conflicts; color: #eeeeee; wrap: word-wrap; }
                                 HorizontalLayout {
                                     alignment: start;
-                                    Button { text: "それらの割り当てを外して clipv に使う"; clicked => { root.remove-conflicts(); } }
+                                    Button { text: "それらの割り当てを外して klipdock に使う"; clicked => { root.remove-conflicts(); } }
                                 }
                             }
                         }
@@ -206,7 +206,7 @@ export component Settings inherits Window {
                             }
                         }
                         Row {
-                            label: "clipv が変更した KDE の設定を元に戻す";
+                            label: "klipdock が変更した KDE の設定を元に戻す";
                             hint: "外したショートカット、Klipper の設定、ウィンドウルールを元に戻します";
                             Button { text: "元に戻す"; enabled: root.has-backup; clicked => { root.restore-kde(); } }
                         }

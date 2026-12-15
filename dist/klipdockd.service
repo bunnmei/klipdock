@@ -1,10 +1,10 @@
 [Unit]
-Description=clipv clipboard history daemon
+Description=klipdock clipboard history daemon
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=%h/.local/bin/clipvd
+ExecStart=/usr/bin/klipdockd
 Restart=on-failure
 RestartSec=2
 

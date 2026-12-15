@@ -6,5 +6,5 @@
 - KWin ルールの配置値: Centered=5、UnderMouse=7。ルール種別 Force=2。反映は org.kde.KWin.reconfigure。
 - /dev/uinput は kdeconnect の udev ルール（uaccess）で一般ユーザーが使える場合がある。
 - kwinrulesrc の一覧キーは Plasma 6.8 では `[General] Order=`。旧 `rules`/`count` で書くと KWin が Order に移す。
-- ショートカットの発火テスト: gdbus call ... --object-path /component/clipv_desktop --method org.kde.kglobalaccel.Component.invokeShortcut _launch
+- ショートカットの発火テスト: gdbus call ... --object-path /component/klipdock_desktop --method org.kde.kglobalaccel.Component.invokeShortcut _launch
 - setForeignShortcutKeys は割り当てだけ変え、アクションを present にしない。present でないとキーは捕まえられず、invokeShortcut（D-Bus）でしか動かない。

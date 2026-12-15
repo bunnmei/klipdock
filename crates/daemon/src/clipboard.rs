@@ -5,7 +5,7 @@ use crate::State;
 use calloop::generic::Generic;
 use calloop::timer::{TimeoutAction, Timer};
 use calloop::{Interest, Mode, PostAction, RegistrationToken};
-use clipv_common::Kind;
+use klipdock_common::Kind;
 use rustix::fd::{AsFd, OwnedFd};
 use std::io::Write;
 use std::sync::{Arc, Mutex};
@@ -24,7 +24,7 @@ use wayland_protocols_wlr::data_control::v1::client::{
 };
 
 /// Mime type we add to our own sources so we can ignore our own selection.
-pub const MARKER_MIME: &str = "application/x-clipv-owned";
+pub const MARKER_MIME: &str = "application/x-klipdock-owned";
 const SECRET_HINT_MIME: &str = "x-kde-passwordManagerHint";
 
 const TEXT_MIMES: [&str; 5] = ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "STRING", "TEXT"];
@@ -243,7 +243,7 @@ impl State {
         let (rd, wr) = match rustix::pipe::pipe_with(rustix::pipe::PipeFlags::CLOEXEC | rustix::pipe::PipeFlags::NONBLOCK) {
             Ok(p) => p,
             Err(e) => {
-                eprintln!("clipvd: pipe: {e}");
+                eprintln!("klipdockd: pipe: {e}");
                 offer.destroy();
                 return;
             }
@@ -281,7 +281,7 @@ impl State {
                         Err(rustix::io::Errno::INTR) => continue,
                         Err(e) => {
                             st.finish_read(gen, kind, mime.clone(), Vec::new(), true);
-                            eprintln!("clipvd: read error: {e}");
+                            eprintln!("klipdockd: read error: {e}");
                             return Ok(PostAction::Remove);
                         }
                     }
@@ -308,7 +308,7 @@ impl State {
                     TimeoutAction::Drop
                 });
             }
-            Err(e) => eprintln!("clipvd: insert reader: {e}"),
+            Err(e) => eprintln!("klipdockd: insert reader: {e}"),
         }
     }
 
@@ -371,7 +371,7 @@ impl State {
 
     fn on_device_finished(&mut self) {
         if let Some(cb) = self.cb.as_mut() {
-            eprintln!("clipvd: data device finished, recreating");
+            eprintln!("klipdockd: data device finished, recreating");
             cb.dev = make_dev(&cb.mgr, &cb.seat, &cb.qh);
         }
     }
@@ -394,11 +394,7 @@ macro_rules! impl_family {
             ) {
                 match event {
                     $dev_mod::Event::Selection { id } => state.on_selection(id.map(Offer::$wrap)),
-                    $dev_mod::Event::PrimarySelection { id } => {
-                        if let Some(o) = id {
-                            o.destroy();
-                        }
-                    }
+                    $dev_mod::Event::PrimarySelection { id: Some(o) } => o.destroy(),
                     $dev_mod::Event::Finished => state.on_device_finished(),
                     _ => {}
                 }

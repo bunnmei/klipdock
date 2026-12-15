@@ -1,7 +1,7 @@
 //! The history popup (opened by the global shortcut).
 
 use crate::{daemon, Item, Popup};
-use clipv_common::{EntrySummary, Kind, Request, Response};
+use klipdock_common::{EntrySummary, Kind, Request, Response};
 use slint::winit_030::{winit, EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
 use std::cell::RefCell;
@@ -35,7 +35,7 @@ struct App {
 }
 
 fn lock_path() -> PathBuf {
-    clipv_common::socket_path().with_file_name("clipv-popup.sock")
+    klipdock_common::socket_path().with_file_name("klipdock-popup.sock")
 }
 
 pub fn run() -> Result<(), String> {
@@ -48,7 +48,7 @@ pub fn run() -> Result<(), String> {
     let listener = UnixListener::bind(&lock).ok();
 
     let ui = Popup::new().map_err(|e| e.to_string())?;
-    let _ = slint::set_xdg_app_id("clipv");
+    let _ = slint::set_xdg_app_id("klipdock");
 
     if let Some(l) = listener {
         std::thread::spawn(move || {
@@ -136,7 +136,7 @@ pub fn run() -> Result<(), String> {
 
     if let Some(id) = paste_id.take() {
         // The daemon waits `paste_delay_ms` so focus can return to the previous window.
-        match clipv_common::request(&Request::Paste(id)) {
+        match klipdock_common::request(&Request::Paste(id)) {
             Ok(Response::Error(e)) => return Err(e),
             Err(e) => return Err(e.to_string()),
             _ => {}
@@ -146,7 +146,7 @@ pub fn run() -> Result<(), String> {
 }
 
 fn action(ui: &Popup, app: &Rc<RefCell<App>>, req: Request) {
-    match clipv_common::request(&req) {
+    match klipdock_common::request(&req) {
         Ok(Response::Error(e)) => ui.set_message(e.into()),
         Err(e) => ui.set_message(format!("デーモンとの通信に失敗しました: {e}").into()),
         Ok(_) => {}
@@ -301,7 +301,7 @@ fn request_thumbnails(ui: &Popup, app: &Rc<RefCell<App>>) {
 }
 
 fn load_thumb(id: u64) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    let data = match clipv_common::request(&Request::GetImage(id)).ok()? {
+    let data = match klipdock_common::request(&Request::GetImage(id)).ok()? {
         Response::Image { data, .. } => data,
         _ => return None,
     };

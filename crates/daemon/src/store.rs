@@ -1,6 +1,6 @@
 //! In-memory clipboard history.
 
-use clipv_common::{Config, EntrySummary, Kind};
+use klipdock_common::{Config, EntrySummary, Kind};
 use std::collections::VecDeque;
 use std::sync::Arc;
 use xxhash_rust::xxh3::xxh3_64;

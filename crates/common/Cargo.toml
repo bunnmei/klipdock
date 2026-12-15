@@ -1,7 +1,11 @@
 [package]
-name = "clipv-common"
+name = "klipdock-common"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Shared types for klipdock and klipdockd"
 
 [dependencies]
 serde.workspace = true

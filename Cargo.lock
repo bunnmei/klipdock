@@ -577,44 +577,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "clipv"
-version = "0.1.0"
-dependencies = [
- "clipv-common",
- "image",
- "serde",
- "serde_json",
- "slint",
- "slint-build",
-]
-
-[[package]]
-name = "clipv-common"
-version = "0.1.0"
-dependencies = [
- "postcard",
- "serde",
- "toml 0.8.23",
-]
-
-[[package]]
-name = "clipvd"
-version = "0.1.0"
-dependencies = [
- "calloop 0.14.5",
- "calloop-wayland-source 0.4.2",
- "clipv-common",
- "evdev",
- "postcard",
- "rustix 1.1.6",
- "serde",
- "wayland-client",
- "wayland-protocols",
- "wayland-protocols-wlr",
- "xxhash-rust",
-]
-
-[[package]]
 name = "clru"
 version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2200,6 +2162,44 @@ name = "khronos_api"
 version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
+
+[[package]]
+name = "klipdock"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "klipdock-common",
+ "serde",
+ "serde_json",
+ "slint",
+ "slint-build",
+]
+
+[[package]]
+name = "klipdock-common"
+version = "0.1.0"
+dependencies = [
+ "postcard",
+ "serde",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "klipdockd"
+version = "0.1.0"
+dependencies = [
+ "calloop 0.14.5",
+ "calloop-wayland-source 0.4.2",
+ "evdev",
+ "klipdock-common",
+ "postcard",
+ "rustix 1.1.6",
+ "serde",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
+ "xxhash-rust",
+]
 
 [[package]]
 name = "kurbo"

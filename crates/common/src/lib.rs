@@ -1,4 +1,4 @@
-//! Shared types for clipvd (daemon) and clipv (UI/CLI).
+//! Shared types for klipdockd (daemon) and klipdock (UI/CLI).
 
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
@@ -74,28 +74,28 @@ fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"))
 }
 
-/// `$XDG_RUNTIME_DIR/clipv.sock`
+/// `$XDG_RUNTIME_DIR/klipdock.sock`
 pub fn socket_path() -> PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| home().join(".cache"))
-        .join("clipv.sock")
+        .join("klipdock.sock")
 }
 
-/// `$XDG_CONFIG_HOME/clipv`
+/// `$XDG_CONFIG_HOME/klipdock`
 pub fn config_dir() -> PathBuf {
     std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| home().join(".config"))
-        .join("clipv")
+        .join("klipdock")
 }
 
-/// `$XDG_DATA_HOME/clipv`
+/// `$XDG_DATA_HOME/klipdock`
 pub fn data_dir() -> PathBuf {
     std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| home().join(".local/share"))
-        .join("clipv")
+        .join("klipdock")
 }
 
 /// Write a length-prefixed postcard frame.
