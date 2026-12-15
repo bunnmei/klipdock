@@ -3,7 +3,7 @@
 ## 現在の状態
 - 名前を clipv から klipdock（デーモン klipdockd）に変更。clipv は Linux 用の同種ツールと crates.io で使われていたため。
 - GitHub Actions でテスト・clippy・deb（Ubuntu 24.04）・rpm（Fedora 44）を作り、v* タグで Release に添付する設定を追加。手元で deb/rpm の作成は確認済み、Actions 上ではまだ動かしていない。
-- README（使い方・インストール・AI 用プロンプト）、LICENSE（MIT）を追加。
+- README（使い方・インストール・AI 用プロンプト）、LICENSE（0BSD）を追加。
 - 本機は旧 clipv から klipdock へ移行済み（~/.local/bin、Meta+V、KWin ルール、履歴をコピー）。
 
 ## 次にやること

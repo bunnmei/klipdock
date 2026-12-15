@@ -209,4 +209,4 @@ cargo generate-rpm -p crates/ui           # target/generate-rpm/*.rpm
 
 ## ライセンス
 
-[MIT](LICENSE)
+[0BSD](LICENSE)
