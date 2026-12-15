@@ -1,0 +1,2 @@
+# Let the logged-in user create the clipv virtual keyboard for auto paste.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

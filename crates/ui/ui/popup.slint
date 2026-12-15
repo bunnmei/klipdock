@@ -1,0 +1,297 @@
+import { LineEdit, ListView } from "std-widgets.slint";
+
+export struct Item {
+    id: int,
+    is-image: bool,
+    text: string,
+    pinned: bool,
+    time: string,
+    thumb: image,
+    has-thumb: bool,
+    y: length,
+    h: length,
+}
+
+component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <color> fg: #cfcfcf;
+    callback clicked;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    background: ta.pressed ? #ffffff30 : ta.has-hover ? #ffffff1c : transparent;
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Text {
+        text: root.icon;
+        color: root.fg;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component TextButton inherits Rectangle {
+    in property <string> label;
+    callback clicked;
+    height: 26px;
+    width: t.preferred-width + 16px;
+    border-radius: 5px;
+    background: ta.pressed ? #ffffff30 : ta.has-hover ? #ffffff1c : transparent;
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    t := Text {
+        text: root.label;
+        color: #8fd3ff;
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component Card inherits Rectangle {
+    in property <Item> item;
+    in property <bool> selected;
+    callback activate;
+    callback toggle-pin;
+    callback remove;
+    callback hovered;
+
+    height: item.h;
+    inner := Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height - 6px;
+        border-radius: 8px;
+        background: root.selected ? #3a3d41 : ta.has-hover ? #323232 : #2b2b2b;
+        border-width: root.selected ? 1.5px : 1px;
+        border-color: root.selected ? #4cc2ff : #383838;
+        clip: true;
+
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.activate(); }
+            moved => { root.hovered(); }
+        }
+
+        HorizontalLayout {
+            padding: 10px;
+            padding-right: 4px;
+            spacing: 6px;
+            VerticalLayout {
+                spacing: 4px;
+                if !item.is-image: Text {
+                    text: item.text;
+                    color: #ececec;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    vertical-stretch: 1;
+                }
+                if item.is-image: Rectangle {
+                    vertical-stretch: 1;
+                    if item.has-thumb: Image {
+                        source: item.thumb;
+                        image-fit: contain;
+                        horizontal-alignment: left;
+                        width: parent.width;
+                        height: parent.height;
+                    }
+                    if !item.has-thumb: Text {
+                        text: item.text;
+                        color: #9a9a9a;
+                        font-size: 12px;
+                    }
+                }
+                Text {
+                    text: item.time;
+                    color: #8a8a8a;
+                    font-size: 11px;
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                spacing: 2px;
+                IconButton {
+                    icon: item.pinned ? "★" : "☆";
+                    fg: item.pinned ? #ffd75e : #9a9a9a;
+                    clicked => { root.toggle-pin(); }
+                }
+                IconButton {
+                    icon: "✕";
+                    fg: #9a9a9a;
+                    clicked => { root.remove(); }
+                }
+            }
+        }
+    }
+}
+
+export component Popup inherits Window {
+    title: "クリップボード履歴";
+    no-frame: true;
+    always-on-top: true;
+    width: 380px;
+    height: 520px;
+    background: #202020;
+    default-font-size: 13px;
+
+    in-out property <[Item]> items;
+    in-out property <int> current: 0;
+    in property <string> message;
+    in property <int> total: 0;
+    callback activate(int);
+    callback toggle-pin(int);
+    callback remove(int);
+    callback clear-all();
+    callback open-settings();
+    callback dismiss();
+    callback query-changed(string);
+
+    public function scroll-to-current() {
+        if (root.items.length == 0) { return; }
+        if (root.current >= root.items.length) { root.current = root.items.length - 1; }
+        if (root.current < 0) { root.current = 0; }
+        let it = root.items[root.current];
+        if (it.y < -list.content-y) {
+            list.content-y = -it.y;
+        }
+        if (it.y + it.h > -list.content-y + list.visible-height) {
+            list.content-y = -(it.y + it.h - list.visible-height);
+        }
+    }
+
+    public function focus-search() {
+        search.focus();
+    }
+
+    forward-focus: search;
+
+    Rectangle {
+        border-width: 1px;
+        border-color: #3c3c3c;
+        border-radius: 0px;
+    }
+
+    FocusScope {
+        capture-key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                root.dismiss();
+                return accept;
+            }
+            if (e.text == Key.DownArrow || (e.text == Key.Tab && !e.modifiers.shift)) {
+                if (root.current < root.items.length - 1) { root.current += 1; }
+                root.scroll-to-current();
+                return accept;
+            }
+            if (e.text == Key.UpArrow || e.text == Key.Backtab) {
+                if (root.current > 0) { root.current -= 1; }
+                root.scroll-to-current();
+                return accept;
+            }
+            if (e.text == Key.PageDown) {
+                root.current = min(root.items.length - 1, root.current + 5);
+                root.scroll-to-current();
+                return accept;
+            }
+            if (e.text == Key.PageUp) {
+                root.current = max(0, root.current - 5);
+                root.scroll-to-current();
+                return accept;
+            }
+            if (e.text == Key.Return) {
+                if (root.items.length > 0) { root.activate(root.items[root.current].id); }
+                return accept;
+            }
+            if (e.modifiers.control && (e.text == "p" || e.text == "P")) {
+                if (root.items.length > 0) { root.toggle-pin(root.items[root.current].id); }
+                return accept;
+            }
+            if (e.text == Key.Delete && (e.modifiers.control || search.text == "")) {
+                if (root.items.length > 0) { root.remove(root.items[root.current].id); }
+                return accept;
+            }
+            if (e.modifiers.control && (e.text == "," )) {
+                root.open-settings();
+                return accept;
+            }
+            return reject;
+        }
+
+        VerticalLayout {
+            padding: 10px;
+            spacing: 8px;
+
+            HorizontalLayout {
+                spacing: 2px;
+                Text {
+                    text: "クリップボード";
+                    color: #ffffff;
+                    font-size: 15px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                TextButton {
+                    label: "すべてクリア";
+                    clicked => { root.clear-all(); }
+                }
+                IconButton {
+                    icon: "⚙";
+                    clicked => { root.open-settings(); }
+                }
+                IconButton {
+                    icon: "✕";
+                    clicked => { root.dismiss(); }
+                }
+            }
+
+            search := LineEdit {
+                placeholder-text: "検索…";
+                edited(t) => { root.query-changed(t); }
+            }
+
+            if root.message != "": Text {
+                text: root.message;
+                color: #ffb4a9;
+                wrap: word-wrap;
+                font-size: 12px;
+            }
+
+            if root.items.length == 0 && root.message == "": Rectangle {
+                vertical-stretch: 1;
+                Text {
+                    text: root.total == 0 ? "履歴はまだありません\nコピーするとここに表示されます" : "一致する項目がありません";
+                    color: #8a8a8a;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            list := ListView {
+                vertical-stretch: root.items.length == 0 ? 0 : 1;
+                visible: root.items.length > 0;
+                for item[i] in root.items: Card {
+                    item: item;
+                    selected: i == root.current;
+                    activate => { root.activate(item.id); }
+                    toggle-pin => { root.toggle-pin(item.id); }
+                    remove => { root.remove(item.id); }
+                    hovered => { root.current = i; }
+                }
+            }
+
+            Text {
+                text: "Enter 貼り付け ・ Ctrl+P ピン ・ Del 削除 ・ Esc 閉じる";
+                color: #707070;
+                font-size: 11px;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}

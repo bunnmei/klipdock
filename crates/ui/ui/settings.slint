@@ -1,0 +1,232 @@
+import { Button, ComboBox, LineEdit, SpinBox, Switch, TabWidget, ScrollView, GroupBox } from "std-widgets.slint";
+
+component Row inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> hint;
+    spacing: 12px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        Text { text: root.label; color: #eeeeee; wrap: word-wrap; }
+        if root.hint != "": Text { text: root.hint; color: #8a8a8a; font-size: 11px; wrap: word-wrap; }
+    }
+    @children
+}
+
+export component Settings inherits Window {
+    title: "clipv 設定";
+    preferred-width: 560px;
+    preferred-height: 600px;
+    min-width: 480px;
+    min-height: 480px;
+    default-font-size: 13px;
+    background: #202020;
+
+    // General
+    in-out property <bool> auto-paste;
+    in-out property <int> paste-keys-index;
+    in-out property <int> paste-delay;
+    in-out property <bool> ignore-secrets;
+    in-out property <bool> autostart;
+    in property <string> uinput-status;
+    in property <string> daemon-status;
+    // History
+    in-out property <int> max-items;
+    in-out property <int> image-mem;
+    in-out property <bool> persist-text;
+    in-out property <int> flush-interval;
+    // Shortcut & KDE
+    in-out property <string> shortcut;
+    in property <string> shortcut-status;
+    in property <string> conflicts;
+    in property <bool> has-conflicts;
+    in property <string> klipper-status;
+    in property <bool> klipper-bound;
+    in-out property <bool> klipper-minimized;
+    in-out property <int> popup-position-index;
+    in property <bool> has-backup;
+    // Messages
+    in property <string> message;
+
+    callback save();
+    callback close-window();
+    callback apply-shortcut();
+    callback check-shortcut();
+    callback remove-conflicts();
+    callback toggle-klipper-shortcut();
+    callback restore-kde();
+    callback clear-history();
+    callback refresh();
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+
+        TabWidget {
+            vertical-stretch: 1;
+
+            Tab {
+                title: "一般";
+                ScrollView {
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 14px;
+                        alignment: start;
+                        Row {
+                            label: "選んだ項目を自動で貼り付ける";
+                            hint: "仮想キーボード (/dev/uinput) で貼り付けキーを送ります";
+                            Switch { checked <=> root.auto-paste; }
+                        }
+                        Row {
+                            label: "貼り付けに使うキー";
+                            hint: "ターミナルでは Ctrl+Shift+V が必要な場合があります";
+                            ComboBox {
+                                width: 160px;
+                                model: ["Ctrl+V", "Ctrl+Shift+V", "Shift+Insert"];
+                                current-index <=> root.paste-keys-index;
+                            }
+                        }
+                        Row {
+                            label: "貼り付けまでの待ち時間 (ms)";
+                            hint: "元のウィンドウにフォーカスが戻るのを待つ時間";
+                            SpinBox { width: 120px; minimum: 0; maximum: 1000; value <=> root.paste-delay; }
+                        }
+                        Row {
+                            label: "パスワードマネージャーのコピーを記録しない";
+                            Switch { checked <=> root.ignore-secrets; }
+                        }
+                        Row {
+                            label: "ログイン時に起動";
+                            hint: "systemd ユーザーサービス clipvd";
+                            Switch { checked <=> root.autostart; }
+                        }
+                        Row {
+                            label: "仮想キーボード";
+                            hint: root.uinput-status;
+                        }
+                        Row {
+                            label: "デーモン";
+                            hint: root.daemon-status;
+                        }
+                    }
+                }
+            }
+
+            Tab {
+                title: "履歴";
+                ScrollView {
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 14px;
+                        alignment: start;
+                        Row {
+                            label: "履歴の件数";
+                            hint: "ピン留めした項目は数えません";
+                            SpinBox { width: 120px; minimum: 1; maximum: 500; value <=> root.max-items; }
+                        }
+                        Row {
+                            label: "画像に使うメモリの上限 (MB)";
+                            hint: "ピン留めしていない画像はメモリだけに置き、ディスクに書きません";
+                            SpinBox { width: 120px; minimum: 0; maximum: 1024; value <=> root.image-mem; }
+                        }
+                        Row {
+                            label: "テキスト履歴をディスクに保存";
+                            hint: "オフにするとピン留めだけを保存します";
+                            Switch { checked <=> root.persist-text; }
+                        }
+                        Row {
+                            label: "ディスクに書き込む最短間隔 (秒)";
+                            hint: "変更があってもこの間隔でまとめて書きます（SSD 保護）";
+                            SpinBox { width: 120px; minimum: 10; maximum: 86400; value <=> root.flush-interval; }
+                        }
+                        Row {
+                            label: "ピン留め以外の履歴をクリア";
+                            Button { text: "クリア"; clicked => { root.clear-history(); } }
+                        }
+                    }
+                }
+            }
+
+            Tab {
+                title: "ショートカットと KDE";
+                ScrollView {
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 14px;
+                        alignment: start;
+                        Row {
+                            label: "ポップアップを開くショートカット";
+                            hint: "例: Meta+V, Meta+Shift+V, Ctrl+Alt+V";
+                            LineEdit {
+                                width: 150px;
+                                text <=> root.shortcut;
+                                edited => { root.check-shortcut(); }
+                            }
+                            Button { text: "適用"; primary: true; clicked => { root.apply-shortcut(); } }
+                        }
+                        Text { text: root.shortcut-status; color: #9fd8a0; wrap: word-wrap; font-size: 12px; }
+                        if root.has-conflicts: Rectangle {
+                            border-radius: 6px;
+                            background: #3a2a1e;
+                            border-color: #8a5a2a;
+                            border-width: 1px;
+                            height: cv.preferred-height;
+                            cv := VerticalLayout {
+                                padding: 10px;
+                                spacing: 8px;
+                                Text { text: "このキーは他の機能で使われています:"; color: #ffcf99; }
+                                Text { text: root.conflicts; color: #eeeeee; wrap: word-wrap; }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    Button { text: "それらの割り当てを外して clipv に使う"; clicked => { root.remove-conflicts(); } }
+                                }
+                            }
+                        }
+                        Row {
+                            label: "Klipper（KDE 標準のクリップボード履歴）のショートカット";
+                            hint: root.klipper-status;
+                            Button {
+                                text: root.klipper-bound ? "外す" : "元に戻す";
+                                enabled: root.klipper-bound || root.has-backup;
+                                clicked => { root.toggle-klipper-shortcut(); }
+                            }
+                        }
+                        Row {
+                            label: "Klipper の履歴を最小限にする";
+                            hint: "履歴を保存せず 1 件だけ持つようにします（二重に記録されるのを防ぐ）。反映には再ログインが必要な場合があります";
+                            Switch { checked <=> root.klipper-minimized; }
+                        }
+                        Row {
+                            label: "ポップアップの位置";
+                            hint: "KWin のウィンドウルールで指定します";
+                            ComboBox {
+                                width: 160px;
+                                model: ["マウス位置", "画面中央", "KDE に任せる"];
+                                current-index <=> root.popup-position-index;
+                            }
+                        }
+                        Row {
+                            label: "clipv が変更した KDE の設定を元に戻す";
+                            hint: "外したショートカット、Klipper の設定、ウィンドウルールを元に戻します";
+                            Button { text: "元に戻す"; enabled: root.has-backup; clicked => { root.restore-kde(); } }
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.message;
+                color: #c8c8c8;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                font-size: 12px;
+            }
+            Button { text: "保存"; primary: true; clicked => { root.save(); } }
+            Button { text: "閉じる"; clicked => { root.close-window(); } }
+        }
+    }
+}
